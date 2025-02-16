@@ -161,7 +161,65 @@ class PathfinderApp:
                 self.master.update()
                 time.sleep(0.02)
 
-    
+    # Search Logic
+
+    def execute_search(self):
+        if not self.start_node or not self.target_node:
+            messagebox.showwarning("Missing Data", "Please select Start and Target first!")
+            return
+        
+        self.running = True
+        algo = self.algo_selector.get()
+        path = []
+
+        if algo == "BFS": path = self.run_bfs()
+        elif algo == "DFS": path = self.run_dfs()
+        elif algo == "UCS": path = self.run_ucs()
+        elif algo == "DLS": path = self.run_dls(limit=25)
+        elif algo == "IDDFS": path = self.run_iddfs()
+        elif algo == "Bidirectional": path = self.run_bidirectional()
+
+        if path:
+            self.draw_final_path(path)
+        else:
+            messagebox.showinfo("Result", "No path found!")
+        self.running = False
+
+    def run_bfs(self):
+        queue = deque([self.start_node])
+        came_from = {self.start_node: None}
+        
+        while queue:
+            curr = queue.popleft()
+            if curr == self.target_node: return self.reconstruct(came_from)
+            
+            self.animate_step(curr, "explored")
+            for neighbor in self.get_neighbors(curr):
+                if neighbor not in came_from:
+                    came_from[neighbor] = curr
+                    queue.append(neighbor)
+                    self.animate_step(neighbor, "frontier")
+        return None
+
+    def run_dfs(self):
+        stack = [self.start_node]
+        came_from = {self.start_node: None}
+        visited = set()
+
+        while stack:
+            curr = stack.pop()
+            if curr == self.target_node: return self.reconstruct(came_from)
+            
+            if curr not in visited:
+                visited.add(curr)
+                self.animate_step(curr, "explored")
+                # Reversed neighbors to maintain clockwise priority in a LIFO stack
+                for n in reversed(self.get_neighbors(curr)):
+                    if n not in visited:
+                        came_from[n] = curr
+                        stack.append(n)
+                        self.animate_step(n, "frontier")
+        return None
                 
 
 if __name__ == "__main__":
