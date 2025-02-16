@@ -92,6 +92,76 @@ class PathfinderApp:
                 rect = self.canvas.create_rectangle(x1, y1, x2, y2, fill=COLORS["empty"], outline=COLORS["grid"])
                 self.rects[(r, c)] = rect
                 
+     def on_canvas_click(self, event):
+        if self.running: return
+        r, c = event.y // CELL_SIZE, event.x // CELL_SIZE
+        if not (0 <= r < GRID_SIZE and 0 <= c < GRID_SIZE): return
+
+        if self.edit_mode == 0:  # Placing Start
+            self.start_node = (r, c)
+            self.paint_cell(r, c, COLORS["start"])
+            self.edit_mode = 1
+            self.inst_var.set("Step 2: Click to place TARGET")
+        
+        elif self.edit_mode == 1: # Placing Target
+            if (r, c) == self.start_node: return
+            self.target_node = (r, c)
+            self.paint_cell(r, c, COLORS["target"])
+            self.edit_mode = 2
+            self.inst_var.set("Step 3: Draw WALLS, then Run")
+        
+        elif self.edit_mode == 2: # Toggling Walls
+            if (r, c) in [self.start_node, self.target_node]: return
+            if (r, c) in self.walls:
+                self.walls.remove((r, c))
+                self.paint_cell(r, c, COLORS["empty"])
+            else:
+                self.walls.add((r, c))
+                self.paint_cell(r, c, COLORS["wall"])
+
+    def on_canvas_drag(self, event):
+        if self.edit_mode == 2:
+            self.on_canvas_click(event)
+
+    def paint_cell(self, r, c, color):
+        self.canvas.itemconfig(self.rects[(r, c)], fill=color)
+
+    def get_neighbors(self, node):
+        r, c = node
+        results = []
+        for dr, dc in DIRECTIONS:
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < GRID_SIZE and 0 <= nc < GRID_SIZE:
+                if (nr, nc) not in self.walls:
+                    results.append((nr, nc))
+        return results
+
+    def animate_step(self, node, type="explored"):
+        if node != self.start_node and node != self.target_node:
+            self.paint_cell(node[0], node[1], COLORS[type])
+            self.master.update()
+            time.sleep(self.speed_slider.get())
+
+    def reset_map(self):
+        self.edit_mode = 0
+        self.start_node = None
+        self.target_node = None
+        self.walls.clear()
+        self.running = False
+        self.inst_var.set("Step 1: Click to place START")
+        for r in range(GRID_SIZE):
+            for c in range(GRID_SIZE):
+                self.paint_cell(r, c, COLORS["empty"])
+
+    def draw_final_path(self, path):
+        if not path: return
+        for node in path:
+            if node != self.start_node and node != self.target_node:
+                self.paint_cell(node[0], node[1], COLORS["path"])
+                self.master.update()
+                time.sleep(0.02)
+
+    
                 
 
 if __name__ == "__main__":
