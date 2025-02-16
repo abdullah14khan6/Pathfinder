@@ -1,0 +1,100 @@
+import tkinter as tk
+from tkinter import ttk, messagebox
+import time
+from collections import deque
+import heapq
+
+# UI Configuration
+CELL_SIZE = 25
+GRID_SIZE = 25
+DELAY = 0.01  # Default animation speed
+
+COLORS = {
+    "bg": "#1e1e2e",         # Deep Navy
+    "grid": "#313244",       # Slate
+    "start": "#a6e3a1",      # Pastel Green
+    "target": "#f38ba8",     # Pastel Red
+    "wall": "#45475a",       # Soft Grey
+    "frontier": "#f9e2af",   # Soft Yellow
+    "explored": "#89b4fa",   # Sky Blue
+    "path": "#cba6f7",       # Lavender
+    "empty": "#181825"       # Darker Navy
+}
+
+# Clockwise Movement Order: Up, Right, Bottom, Bottom Right, Left, Top Left
+DIRECTIONS = [(-1, 0), (0, 1), (1, 0), (1, 1), (0, -1), (-1, -1)]
+
+# Just the basic window and grid setup
+class PathfinderApp:
+    def __init__(self, master):
+        self.master = master
+        self.master.title("Grid Search Visualizer")
+        self.master.configure(bg=COLORS["bg"])
+        
+        # State: 0=Select Start, 1=Select Target, 2=Draw Walls
+        self.edit_mode = 0 
+        self.start_node = None
+        self.target_node = None
+        self.walls = set()
+        self.running = False
+
+        self._build_ui()
+        self._init_grid()
+
+    def _build_ui(self):
+        """Creates a clean, professional sidebar and canvas layout."""
+        self.sidebar = tk.Frame(self.master, bg=COLORS["bg"], padx=15, pady=15)
+        self.sidebar.pack(side=tk.LEFT, fill=tk.Y)
+
+        # Title
+        tk.Label(self.sidebar, text="CONTROLS", fg="white", bg=COLORS["bg"], font=("Verdana", 12, "bold")).pack(pady=10)
+
+        # Algorithm Selection
+        self.algo_label = tk.Label(self.sidebar, text="Select Algorithm:", fg="#bac2de", bg=COLORS["bg"])
+        self.algo_label.pack(anchor="w")
+        
+        self.algo_list = ["BFS", "DFS", "UCS", "DLS", "IDDFS", "Bidirectional"]
+        self.algo_selector = ttk.Combobox(self.sidebar, values=self.algo_list, state="readonly")
+        self.algo_selector.current(0)
+        self.algo_selector.pack(fill=tk.X, pady=5)
+
+        # Instructions Label
+        self.inst_var = tk.StringVar(value="Step 1: Click to place START")
+        self.inst_label = tk.Label(self.sidebar, textvariable=self.inst_var, fg="#fab387", bg=COLORS["bg"], wraplength=120)
+        self.inst_label.pack(pady=20)
+
+        # Buttons
+        self.btn_run = tk.Button(self.sidebar, text="Run Search", command=self.execute_search, bg="#a6e3a1", relief="flat")
+        self.btn_run.pack(fill=tk.X, pady=5)
+
+        self.btn_clear = tk.Button(self.sidebar, text="Reset Map", command=self.reset_map, bg="#f38ba8", relief="flat")
+        self.btn_clear.pack(fill=tk.X, pady=5)
+
+        # Speed Slider
+        tk.Label(self.sidebar, text="Speed:", fg="white", bg=COLORS["bg"]).pack(pady=(15, 0))
+        self.speed_slider = tk.Scale(self.sidebar, from_=0.0, to=0.1, resolution=0.005, orient="horizontal", bg=COLORS["bg"], fg="white", highlightthickness=0)
+        self.speed_slider.set(0.01)
+        self.speed_slider.pack(fill=tk.X)
+
+        # Canvas
+        self.canvas = tk.Canvas(self.master, width=GRID_SIZE*CELL_SIZE, height=GRID_SIZE*CELL_SIZE, 
+                               bg=COLORS["empty"], highlightthickness=1, highlightbackground=COLORS["grid"])
+        self.canvas.pack(side=tk.RIGHT, padx=20, pady=20)
+        self.canvas.bind("<Button-1>", self.on_canvas_click)
+        self.canvas.bind("<B1-Motion>", self.on_canvas_drag)
+
+    def _init_grid(self):
+        self.rects = {}
+        for r in range(GRID_SIZE):
+            for c in range(GRID_SIZE):
+                x1, y1 = c * CELL_SIZE, r * CELL_SIZE
+                x2, y2 = x1 + CELL_SIZE, y1 + CELL_SIZE
+                rect = self.canvas.create_rectangle(x1, y1, x2, y2, fill=COLORS["empty"], outline=COLORS["grid"])
+                self.rects[(r, c)] = rect
+                
+                
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = PathfinderApp(root)
+    root.mainloop()
