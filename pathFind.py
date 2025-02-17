@@ -221,6 +221,84 @@ class PathfinderApp:
                         self.animate_step(n, "frontier")
         return None
                 
+    def run_ucs(self):
+        pq = [(0, self.start_node)]
+        came_from = {self.start_node: None}
+        cost_so_far = {self.start_node: 0}
+
+        while pq:
+            _, curr = heapq.heappop(pq)
+            if curr == self.target_node: return self.reconstruct(came_from)
+            
+            self.animate_step(curr, "explored")
+            for n in self.get_neighbors(curr):
+                new_cost = cost_so_far[curr] + 1
+                if n not in cost_so_far or new_cost < cost_so_far[n]:
+                    cost_so_far[n] = new_cost
+                    came_from[n] = curr
+                    heapq.heappush(pq, (new_cost, n))
+                    self.animate_step(n, "frontier")
+        return None
+
+    def run_dls(self, limit, draw=True):
+        parent = {self.start_node: None}
+        return self._dls_recursion(self.start_node, limit, parent, set(), draw)
+
+    def _dls_recursion(self, curr, limit, parent, visited, draw):
+        if curr == self.target_node: return self.reconstruct(parent)
+        if limit <= 0: return None
+        
+        visited.add(curr)
+        if draw: self.animate_step(curr, "explored")
+        
+        for n in self.get_neighbors(curr):
+            if n not in visited:
+                parent[n] = curr
+                if draw: self.animate_step(n, "frontier")
+                res = self._dls_recursion(n, limit-1, parent, visited, draw)
+                if res: return res
+        return None
+
+    def run_iddfs(self):
+        for depth in range(GRID_SIZE * 2):
+            # Refresh grid visuals for each depth iteration
+            for r, c in self.rects:
+                if (r,c) not in self.walls and (r,c) != self.start_node and (r,c) != self.target_node:
+                    self.paint_cell(r, c, COLORS["empty"])
+            
+            res = self.run_dls(depth, draw=True)
+            if res: return res
+        return None
+
+    def run_bidirectional(self):
+        f_q, b_q = deque([self.start_node]), deque([self.target_node])
+        f_parent, b_parent = {self.start_node: None}, {self.target_node: None}
+
+        while f_q and b_q:
+            # Forward step
+            curr_f = f_q.popleft()
+            self.animate_step(curr_f, "explored")
+            for n in self.get_neighbors(curr_f):
+                if n in b_parent:
+                    f_parent[n] = curr_f
+                    return self.reconstruct_bidir(f_parent, b_parent, n)
+                if n not in f_parent:
+                    f_parent[n] = curr_f
+                    f_q.append(n)
+                    self.animate_step(n, "frontier")
+            
+            # Backward step
+            curr_b = b_q.popleft()
+            self.animate_step(curr_b, "explored")
+            for n in self.get_neighbors(curr_b):
+                if n in f_parent:
+                    b_parent[n] = curr_b
+                    return self.reconstruct_bidir(f_parent, b_parent, n)
+                if n not in b_parent:
+                    b_parent[n] = curr_b
+                    b_q.append(n)
+                    self.animate_step(n, "frontier")
+        return None
 
 if __name__ == "__main__":
     root = tk.Tk()
