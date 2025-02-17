@@ -300,6 +300,26 @@ class PathfinderApp:
                     self.animate_step(n, "frontier")
         return None
 
+    def reconstruct(self, parent_map):
+        path = []
+        curr = self.target_node
+        while curr:
+            path.append(curr)
+            curr = parent_map.get(curr)
+        return path[::-1]
+
+    def reconstruct_bidir(self, f_map, b_map, meet):
+        path_f, path_b = [], []
+        curr = meet
+        while curr:
+            path_f.append(curr)
+            curr = f_map.get(curr)
+        curr = b_map.get(meet)
+        while curr:
+            path_b.append(curr)
+            curr = b_map.get(curr)
+        return path_f[::-1] + path_b
+
 if __name__ == "__main__":
     root = tk.Tk()
     app = PathfinderApp(root)
